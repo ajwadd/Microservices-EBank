@@ -1,0 +1,60 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    environment: 'ebank-microservices'
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+rule_files:
+  - /etc/prometheus/alert-rules.yml
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'accounts-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['accounts:8081']
+        labels:
+          service: 'accounts'
+
+  - job_name: 'loans-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['loans:8090']
+        labels:
+          service: 'loans'
+
+  - job_name: 'cards-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['cards:9000']
+        labels:
+          service: 'cards'
+
+  - job_name: 'config-server'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['config-server:8071']
+        labels:
+          service: 'config-server'
+
+  - job_name: 'eureka-server'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['eureka-server:8070']
+        labels:
+          service: 'eureka-server'
+
+  - job_name: 'api-gateway'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8072']
+        labels:
+          service: 'api-gateway'
