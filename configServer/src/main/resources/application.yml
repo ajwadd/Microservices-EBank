@@ -1,4 +1,4 @@
-spring:
+﻿spring:
   application:
     name: "config-server"
   profiles:
@@ -11,3 +11,23 @@ spring:
 
 server:
   port: 8071
+
+# Observability: Actuator, Health Probes & Prometheus Metrics
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  health:
+    readinessstate:
+      enabled: true
+    livenessstate:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

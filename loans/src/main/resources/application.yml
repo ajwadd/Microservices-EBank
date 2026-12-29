@@ -1,4 +1,4 @@
-server:
+﻿server:
   port: 8090
 spring:
   application:
@@ -24,3 +24,23 @@ spring:
 # Add this section to reference the build version
 build:
   version: '@project.version@'
+
+# Observability: Actuator, Health Probes & Prometheus Metrics
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  health:
+    readinessstate:
+      enabled: true
+    livenessstate:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

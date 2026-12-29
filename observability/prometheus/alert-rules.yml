@@ -1,0 +1,48 @@
+groups:
+  - name: ebank-microservices-alerts
+    rules:
+      - alert: MicroserviceInstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Microservice {{ $labels.job }} is DOWN"
+          description: "Instance {{ $labels.instance }} of job {{ $labels.job }} has been unreachable for more than 1 minute."
+
+      - alert: HighHttp5xxErrorRate
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) by (application)
+            /
+            sum(rate(http_server_requests_seconds_count[5m])) by (application)
+          ) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High HTTP 5xx error rate on {{ $labels.application }}"
+          description: "More than 5% of HTTP requests returned 5xx over the last 5 minutes."
+
+      - alert: HighHttpLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[5m])) by (le, application)) > 1.0
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High P95 latency (>1s) on {{ $labels.application }}"
+          description: "95th percentile HTTP request latency exceeded 1 second for 3 minutes."
+
+      - alert: HighJvmHeapUsage
+        expr: |
+          (
+            sum(jvm_memory_used_bytes{area="heap"}) by (application)
+            /
+            sum(jvm_memory_max_bytes{area="heap"}) by (application)
+          ) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High JVM Heap memory (>85%) on {{ $labels.application }}"
+          description: "JVM heap usage has remained above 85% for 5 minutes."
