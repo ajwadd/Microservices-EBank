@@ -1,0 +1,96 @@
+server:
+  port: 8072
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: accounts-route
+          uri: lb://ACCOUNTS
+          predicates:
+            - Path=/ebank/accounts/**
+          filters:
+            - RewritePath=/ebank/accounts/(?<segment>.*), /${segment}
+            - name: CircuitBreaker
+              args:
+                name: accountsCircuitBreaker
+                fallbackUri: forward:/fallback/contact-support
+            - name: Retry
+              args:
+                retries: 3
+                methods: GET
+                backoff:
+                  firstBackoff: 100ms
+                  maxBackoff: 1000ms
+                  factor: 2
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+                key-resolver: "#{@clientIpKeyResolver}"
+
+        - id: loans-route
+          uri: lb://LOANS
+          predicates:
+            - Path=/ebank/loans/**
+          filters:
+            - RewritePath=/ebank/loans/(?<segment>.*), /${segment}
+            - name: CircuitBreaker
+              args:
+                name: loansCircuitBreaker
+                fallbackUri: forward:/fallback/contact-support
+
+        - id: cards-route
+          uri: lb://CARDS
+          predicates:
+            - Path=/ebank/cards/**
+          filters:
+            - RewritePath=/ebank/cards/(?<segment>.*), /${segment}
+            - name: CircuitBreaker
+              args:
+                name: cardsCircuitBreaker
+                fallbackUri: forward:/fallback/contact-support
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8070/eureka/}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 10
+        permittedNumberOfCallsInHalfOpenState: 2
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318/v1/traces}
